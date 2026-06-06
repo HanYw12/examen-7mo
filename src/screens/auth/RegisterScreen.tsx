@@ -16,7 +16,7 @@ import {
 import { registerStyles } from "../../styles/appStyle";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
-import { RegisterForm } from "../../types/auth";
+import { RegisterForm } from "../../types/interfaces";
 
 type RegisterScreenNavigationProp = StackScreenProps<
   AuthStackParamList,

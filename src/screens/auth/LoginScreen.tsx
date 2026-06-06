@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -10,15 +10,22 @@ import {
 } from "react-native";
 import { StackScreenProps } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigation/typeNavigation";
-import { LoginForm } from "../../types/auth";
+import { LoginForm } from "../../types/interfaces";
 import { isValidEmail, isValidPassword } from "../../utils/validators";
 import { loginStyles } from "../../styles/appStyle";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
+import { AuthService } from '../../services/auth.service';
+import { removeAccessToken, saveAccessToken } from "../../storage/authStorage";
 
 type LoginScreenNavigationProp = StackScreenProps<AuthStackParamList, "Login">;
 
-export const LoginScreen = ({ navigation }: LoginScreenNavigationProp) => {
+type Props = LoginScreenNavigationProp & {
+  onLogin: () => void;
+};
+
+
+export const LoginScreen = ({ navigation, onLogin }: Props) => {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,15 +39,40 @@ export const LoginScreen = ({ navigation }: LoginScreenNavigationProp) => {
     setLoginForm({ ...loginForm, [key]: value });
   };
 
+
+  const handleLogin = async () => {
+    if (!validate()) return;
+
+    try {
+      setLoading(true);
+
+      const response = await AuthService.login({
+        user: loginForm.email,
+        pass: loginForm.password,
+      });
+
+      const token = response.message.accesToken;
+
+      await saveAccessToken(token);
+
+      onLogin();
+
+    } catch (error) {
+      console.log(error);
+      Alert.alert("Error", "No se pudo iniciar sesión");
+    } finally {
+      setLoading(false);
+    }
+  };
   const validate = (): boolean => {
     let valid = true;
     setEmailError("");
     setPasswordError("");
 
-    if (!isValidEmail(loginForm.email)) {
-      setEmailError("Ingresa un email válido");
-      valid = false;
-    }
+    // if (!isValidEmail(loginForm.email)) {
+    //   setEmailError("Ingresa un email válido");
+    //   valid = false;
+    // }
     if (!isValidPassword(loginForm.password)) {
       setPasswordError("La contraseña debe tener al menos 6 caracteres");
       valid = false;
@@ -65,7 +97,7 @@ export const LoginScreen = ({ navigation }: LoginScreenNavigationProp) => {
         <View style={loginStyles.form}>
           <Input
             label="Correo electrónico"
-            placeholder="ejemplo@correo.com"
+            placeholder="username"
             value={loginForm.email}
             onChangeText={(value) => handleInputChange("email", value)}
             keyboardType="email-address"
@@ -82,13 +114,13 @@ export const LoginScreen = ({ navigation }: LoginScreenNavigationProp) => {
           />
           <Button
             title="Iniciar Sesión"
-            onPress={()=>{}}
+            onPress={handleLogin}
             loading={loading}
             style={loginStyles.button}
           />
         </View>
 
-        <View style={loginStyles.footer}>
+        {/* <View style={loginStyles.footer}>
           <Text style={loginStyles.footerText}>¿No tienes cuenta? </Text>
           <Text
             style={loginStyles.link}
@@ -96,7 +128,7 @@ export const LoginScreen = ({ navigation }: LoginScreenNavigationProp) => {
           >
             Regístrate
           </Text>
-        </View>
+        </View> */}
       </ScrollView>
     </KeyboardAvoidingView>
   );
